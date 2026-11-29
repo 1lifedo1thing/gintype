@@ -25,6 +25,8 @@ public final class ThumbBeam {
     private final KineticaDtwDecoder.CandidateHeap heap;
     private final DtwMatcher dtw;
     private final boolean dropsTap;
+    private final float beamFreqWeight;
+    private final float[] freqPullLn;
 
     private final int[][] streams;
     private final int[] swipeItems;
@@ -67,6 +69,9 @@ public final class ThumbBeam {
         this.heap = heap;
         this.dtw = dtw;
         this.dropsTap = dropsTap;
+        KineticaConstants.RuntimeTuning tuning = KineticaConstants.runtimeTuning();
+        this.beamFreqWeight = tuning.beamFreqWeight;
+        this.freqPullLn = tuning.freqPullLn;
 
         List<Integer> left = new ArrayList<>();
         List<Integer> right = new ArrayList<>();
@@ -551,10 +556,8 @@ public final class ThumbBeam {
             int lastCode0, int lastCode1,
             float ideal0, float ideal1
     ) {
-        int maxDesc = Math.min(255, trie.getMaxSubtreeFreq(child));
-        float fwMax = KineticaConstants.FREQ_WEIGHT_FLOOR +
-                (1.0f - KineticaConstants.FREQ_WEIGHT_FLOOR) * (maxDesc / 255.0f);
-        float priority = cost + tapPen - KineticaConstants.BEAM_FREQ_WEIGHT * (float) Math.log(fwMax);
+        int maxDesc = Math.max(0, Math.min(255, trie.getMaxSubtreeFreq(child)));
+        float priority = cost + tapPen - beamFreqWeight * freqPullLn[maxDesc];
 
         return new Hyp(
                 child,
