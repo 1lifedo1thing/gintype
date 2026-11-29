@@ -2215,11 +2215,15 @@ final class MultiGlideWordSession {
         if (stockLetterStarted || !enabled) {
             return stockLetterStarted;
         }
-        return sawMultiTouch || multiGlideTakeoverActive || !completedTokens.isEmpty();
+        return multiGlideTakeoverActive
+                || !completedTokens.isEmpty()
+                || (sawMultiTouch && lastDownOnLetterArea);
     }
 
     boolean shouldReceiveEventsDuringOtherOwner(boolean enabled) {
-        return enabled && (!activePointers.isEmpty() || sawMultiTouch || multiGlideTakeoverActive);
+        return enabled
+                && (multiGlideTakeoverActive
+                        || (lastDownOnLetterArea && (!activePointers.isEmpty() || sawMultiTouch)));
     }
 
     boolean shouldSuppressBasicHandler(boolean enabled, boolean isActionDown) {

@@ -1706,6 +1706,36 @@ public class MultiGlideIntegrationTest {
         assertEquals("rollover_no_swipe", callbacks.lastSkippedReason);
     }
 
+    @Test
+    public void nonLetterActionDownNeverForcesLetterStartedOrOtherOwnerCoexistence() {
+        SettingsSnapshot settings = new SettingsSnapshot(true, true, 300, 150);
+
+        // Spacebar ACTION_DOWN: must yield to Spacebar cursor handler and never force letterStarted.
+        session.onActionDown(0, spaceX, spaceY, 1000L, settings, editor, callbacks);
+        assertFalse(session.lastDownOnLetterArea);
+        assertFalse(session.shouldReceiveEventsDuringOtherOwner(true));
+        assertFalse(session.resolveLetterStarted(true, false));
+
+        // Even if a second pointer touches down while Spacebar is held, do not force letterStarted or gu().
+        session.onPointerDown(1, letterAX, letterAY, 1020L);
+        assertFalse(session.resolveLetterStarted(true, false));
+        assertFalse(session.shouldReceiveEventsDuringOtherOwner(true));
+
+        // Period ACTION_DOWN: same behavior.
+        session.onActionDown(0, periodX, periodY, 2000L, settings, editor, callbacks);
+        assertFalse(session.lastDownOnLetterArea);
+        assertFalse(session.shouldReceiveEventsDuringOtherOwner(true));
+        assertFalse(session.resolveLetterStarted(true, false));
+
+        // Contrast with letter ACTION_DOWN: gu() and multi-touch resolveLetterStarted remain active.
+        session.onActionDown(0, letterAX, letterAY, 3000L, settings, editor, callbacks);
+        assertTrue(session.lastDownOnLetterArea);
+        assertTrue(session.shouldReceiveEventsDuringOtherOwner(true));
+        session.onPointerDown(1, letterLX, letterLY, 3020L);
+        assertTrue(session.resolveLetterStarted(true, false));
+        assertTrue(session.shouldReceiveEventsDuringOtherOwner(true));
+    }
+
     private static final class FakeEditor implements EditorAdapter {
         private final StringBuilder buf = new StringBuilder();
         private int composingStart = -1;

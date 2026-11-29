@@ -388,6 +388,24 @@ public final class GboardMultiGlideRuntime {
     }
 
     /**
+     * Returns true when MultiGlide has valid keyboard geometry and {@code (x, y)} lies outside the
+     * letter area (e.g., Spacebar, Period, Enter, Backspace, Shift).
+     */
+    public static boolean isPointOnNonLetterKey(float x, float y) {
+        try {
+            Object handler = getLastGestureHandler();
+            if (handler == null) return false;
+            HandlerSession session = SESSIONS.get(handler);
+            if (session == null || !session.geometryReady || !session.geometry.isValid()) {
+                return false;
+            }
+            return !session.geometry.isOnLetterArea(x, y);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
      * Clears orphaned active touch pointers if {@code SoftKeyboardView} finished an
      * {@code ACTION_UP}/{@code ACTION_CANCEL} stream that did not reach
      * {@code AbstractGestureMotionEventHandler.g(MotionEvent)} (for example, releasing a
@@ -485,7 +503,9 @@ public final class GboardMultiGlideRuntime {
                     if (!session.core.lastDownOnLetterArea && session.geometry.isOnLetterArea(x, y)) {
                         session.core.mergeCapsModeOnPointerDown(readKeyboardCapsMode(handler));
                     }
-                    markNativeLetterStarted(handler);
+                    if (session.core.resolveLetterStarted(multiGlideEnabledCached, false)) {
+                        markNativeLetterStarted(handler);
+                    }
                     ensureSoftKeyMapPopulated(handler, session, event);
                     maybeActivateTakeover(handler, session, multiGlideThreshold, false);
                     break;
@@ -526,7 +546,7 @@ public final class GboardMultiGlideRuntime {
                         sanitizeTrailIndices(handler);
                     }
 
-                    if (session.core.sawMultiTouch || !session.core.completedTokens.isEmpty()) {
+                    if (session.core.resolveLetterStarted(multiGlideEnabledCached, false)) {
                         markNativeLetterStarted(handler);
                     }
 
@@ -549,7 +569,7 @@ public final class GboardMultiGlideRuntime {
                         ensureSoftKeyMapPopulated(handler, session, event);
                     }
 
-                    if (session.core.sawMultiTouch || !session.core.completedTokens.isEmpty()) {
+                    if (session.core.resolveLetterStarted(multiGlideEnabledCached, false)) {
                         markNativeLetterStarted(handler);
                     }
 
