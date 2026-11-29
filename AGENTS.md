@@ -214,3 +214,27 @@ Open Gboard Settings -> **GinType** to configure MultiGlide swipe timing, autosp
 - **Scope**: Maintain only `Thicc Top Bar`, `MultiGlide`, `Typing Effects`, `Custom Hold Popups`, and `Package Rename` unless explicitly asked otherwise.
 - **Specification Governance (`docs/multiglide-integration.md`)**: [`docs/multiglide-integration.md`](docs/multiglide-integration.md) defines the authoritative behavior for MultiGlide's Gboard integration. Before implementing any code change that would alter, add, remove, or contradict an `MG-*` rule in that specification, you MUST inform the user which rule(s) are impacted and obtain **explicit user confirmation** to change the specification. Update the specification, implementation, and corresponding unit tests together.
 - **Namespace Integrity**: Always use `dev.srwi.gintype` for extension/patch code and `dev.srwi.com.google.android.inputmethod.latin` for renamed Gboard manifests.
+
+---
+
+## 7. Releases & Release Notes Conventions
+
+Releases are automated via `.github/workflows/release.yml` when a `v<version>` tag is pushed.
+
+### Release Checklist
+1. Bump `version = <version>` in `gradle.properties`.
+2. Update `patches-bundle.json` (`version`, `created_at`, `download_url`, and `description`; keep `signature_download_url` empty).
+3. Build and regenerate `patches-list.json` (`./gradlew :extensions:extension:compileReleaseJavaWithJavac :patches:buildAndroid :patches:generatePatchesList`) and run tests (`:patches:test` and filtered `:extensions:extension:testDebugUnitTest`).
+4. Commit as `chore(release): prepare v<version>`, create tag `v<version>`, and push `main` and the tag.
+
+### Release Notes Format (`patches-bundle.json` `description`)
+- **Language**: English.
+- **User-Facing Changes Only**: Include only changes visible or meaningful to end users (new Gboard version support, new user features, UX/behavior fixes). Omit internal refactors, logging cleanups, micro-optimizations, tests, and documentation changes.
+- **Structure**:
+  ```markdown
+  ### GinType Patches v<version>
+
+  #### What's New
+  * **<Feature / Area>:** <Concise user-facing description.>
+  ```
+- **No Patch List**: Do NOT include an `#### Included Patches` section in release notes.
