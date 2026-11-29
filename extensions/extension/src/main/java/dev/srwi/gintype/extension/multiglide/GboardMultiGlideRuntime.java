@@ -409,7 +409,7 @@ public final class GboardMultiGlideRuntime {
                             GboardMultiGlideSettings.preferencesForRuntime(ctx),
                             chosen.scoringFeatures,
                             winner.scoringFeatures);
-            if (outcome.updated) {
+            if (outcome.updated && Log.isLoggable(TAG, Log.DEBUG)) {
                 Log.i(TAG, "Adaptive tuning adjusted: geoExponent="
                         + outcome.geoExponent + " freqWeightFloor=" + outcome.freqWeightFloor);
             }
