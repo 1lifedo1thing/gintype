@@ -1767,6 +1767,22 @@ public final class GboardThiccTopBarRuntime {
             while (start > 0 && !ThiccTopBarTextHelper.isBoundaryChar(text, start - 1)) {
                 start--;
             }
+            if (start == end && end >= 2) {
+                char lastChar = text.charAt(end - 1);
+                char prevChar = text.charAt(end - 2);
+                if ((lastChar == '@' || lastChar == '.') && Character.isLetterOrDigit(prevChar)) {
+                    int candidateStart = end - 1;
+                    while (candidateStart > 0 && !ThiccTopBarTextHelper.isBoundaryChar(text, candidateStart - 1)) {
+                        candidateStart--;
+                    }
+                    String prefix = text.substring(candidateStart, end);
+                    if (selectedItem.text != null
+                            && (lastChar == '@'
+                            || selectedItem.text.regionMatches(true, 0, prefix, 0, prefix.length()))) {
+                        start = candidateStart;
+                    }
+                }
+            }
             String lastWord = text.substring(start, end);
 
             if (lastWord.equals(selectedItem.text)) {
