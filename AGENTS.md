@@ -10,10 +10,16 @@ This document provides portable instructions for developers, CI pipelines, and A
 
 1. **Thicc Top Bar** (`thicc_top_bar`): Improved suggestion bar with vertical wheel scrolling and sentence history.
 2. **MultiGlide** (`multiglide`): Two-finger chorded swipe and tap+swipe gesture typing powered by the Kinetica algorithm and Gboard dictionary.
-3. **Package Rename** (`package_rename`): Renames the patched package to `dev.srwi.com.google.android.inputmethod.latin` with a customizable launcher/IME display name (`GinType` by default) so non-rooted devices can install it side-by-side alongside official Play Store or system-signed Gboard.
+3. **Typing Effects** (`typing_effects`): Visual typing animations including swipe trails, glitter particles, key highlights, tap/release explosions, and warp/wind effects.
+4. **Custom Hold Popups** (`custom_hold_popups`): On-keyboard editing of key long-press popups for custom characters, symbols, emojis, and text snippets.
+5. **Package Rename** (`package_rename`): Renames the patched package to `dev.srwi.com.google.android.inputmethod.latin` with a customizable launcher/IME display name (`GinType` by default) so non-rooted devices can install it side-by-side alongside official Play Store or system-signed Gboard.
 
 ### Target & Non-Interference Guarantee
-- **Target Application Package**: `com.google.android.inputmethod.latin` (pinned target: `18.5.4.993608717-release-arm64-v8a`)
+- **Target Application Package**: `com.google.android.inputmethod.latin`
+- **Supported Target Versions**:
+  - `18.5.4.993608717-release-arm64-v8a`
+  - `18.6.3.1002251336-release-arm64-v8a`
+  - `18.8.1.1022711984-beta-arm64-v8a`
 - **Renamed Side-by-Side Package**: `dev.srwi.com.google.android.inputmethod.latin`
 - **Isolated Extension Namespace**: `dev.srwi.gintype`
 - **Independent Settings Entry Key**: `gintype_entry` ("GinType")
@@ -205,6 +211,6 @@ Open Gboard Settings -> **GinType** to configure MultiGlide swipe timing, autosp
 
 - **Language**: English exclusively across commit messages, code, comments, resource strings, tests, and documentation.
 - **Commit Cadence**: Commit after each logical, verified step using conventional commits (`feat`, `refactor`, `fix`, `docs`).
-- **Scope**: Maintain only `Thicc Top Bar`, `MultiGlide`, and `Package Rename` unless explicitly asked otherwise.
+- **Scope**: Maintain only `Thicc Top Bar`, `MultiGlide`, `Typing Effects`, `Custom Hold Popups`, and `Package Rename` unless explicitly asked otherwise.
 - **Specification Governance (`docs/multiglide-integration.md`)**: [`docs/multiglide-integration.md`](docs/multiglide-integration.md) defines the authoritative behavior for MultiGlide's Gboard integration. Before implementing any code change that would alter, add, remove, or contradict an `MG-*` rule in that specification, you MUST inform the user which rule(s) are impacted and obtain **explicit user confirmation** to change the specification. Update the specification, implementation, and corresponding unit tests together.
 - **Namespace Integrity**: Always use `dev.srwi.gintype` for extension/patch code and `dev.srwi.com.google.android.inputmethod.latin` for renamed Gboard manifests.
