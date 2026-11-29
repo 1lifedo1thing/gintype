@@ -700,16 +700,26 @@ public final class ThumbBeam {
         float bmApplied = KineticaConstants.appliedBoost(bm, geoFit);
         float score = fw * geo * bmApplied * keep;
 
+        float saturationCap = KineticaConstants.BEAM_UNSATURATED
+                ? Float.POSITIVE_INFINITY
+                : KineticaConstants.GEO_SATURATION_KW;
         List<MultiGlideTrie.WordForm> forms = trie.getWordForms(node);
         if (forms != null && !forms.isEmpty()) {
             for (int i = 0; i < forms.size(); i++) {
                 MultiGlideTrie.WordForm f = forms.get(i);
+                float freqNorm = Math.min(255, f.frequency) / 255.0f;
                 float fv = KineticaConstants.FREQ_WEIGHT_FLOOR +
-                        (1.0f - KineticaConstants.FREQ_WEIGHT_FLOOR) * (f.frequency / 255.0f);
-                heap.offer(new KineticaDtwDecoder.Candidate(f.displayWord, fv * geo * bmApplied * keep, dTotal, f.isProperNoun));
+                        (1.0f - KineticaConstants.FREQ_WEIGHT_FLOOR) * freqNorm;
+                MultiGlideInputToken.ScoringFeatures sf = new MultiGlideInputToken.ScoringFeatures(
+                        dTotal, geoFit, freqNorm, bm, keep, saturationCap);
+                heap.offer(new KineticaDtwDecoder.Candidate(
+                        f.displayWord, fv * geo * bmApplied * keep, dTotal, f.isProperNoun, sf));
             }
         } else if (word != null) {
-            heap.offer(new KineticaDtwDecoder.Candidate(word, score, dTotal, false));
+            float freqNorm = Math.min(255, rawFreq) / 255.0f;
+            MultiGlideInputToken.ScoringFeatures sf = new MultiGlideInputToken.ScoringFeatures(
+                    dTotal, geoFit, freqNorm, bm, keep, saturationCap);
+            heap.offer(new KineticaDtwDecoder.Candidate(word, score, dTotal, false, sf));
         }
 
         offered++;
