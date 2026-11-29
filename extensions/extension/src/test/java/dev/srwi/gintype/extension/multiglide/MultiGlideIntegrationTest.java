@@ -1664,6 +1664,48 @@ public class MultiGlideIntegrationTest {
         session.onActionUp(startMs + 70L, settings, editor, decoder, callbacks);
     }
 
+    @Test
+    public void nonLetterSwipeEmitsNoTokenAndNeverTriggersMultiGlideDecode() {
+        SettingsSnapshot settings = new SettingsSnapshot(true, true, 300, 150);
+        DecodePort neverCalled = (tokens, prevWord) -> {
+            throw new AssertionError("Decoder must not run for non-letter swipes");
+        };
+        float threshold = session.multiGlideThresholdPx();
+
+        // 1. Direct PointerTrack check: dragging on Spacebar far past threshold must not classify as swipe.
+        MultiGlideWordSession.PointerTrack spaceTrack =
+                new MultiGlideWordSession.PointerTrack(0, spaceX, spaceY, 100L, '\0', false, 0, session.geometry);
+        spaceTrack.overlapped = true;
+        spaceTrack.addPoint(spaceX + 120f, spaceY, 600L, session.geometry);
+        assertFalse(spaceTrack.isSwipe(threshold));
+        assertFalse(spaceTrack.isRestingFinger(threshold));
+        assertEquals(null, spaceTrack.toToken(threshold));
+        assertEquals(null, spaceTrack.toSnapshotToken(threshold));
+
+        // 2. Multi-touch rollover: thumb 0 taps a letter while thumb 1 swipes on Spacebar.
+        session.onActionDown(0, letterAX, letterAY, 1000L, settings, editor, callbacks);
+        session.onPointerDown(1, spaceX, spaceY, 1020L);
+        session.activePointers.get(1).addPoint(spaceX + 150f, spaceY, 1060L, session.geometry);
+        session.onPointerUp(1, spaceX + 150f, spaceY, 1070L, true, callbacks);
+        session.onActionUp(1090L, settings, editor, neverCalled, callbacks);
+
+        assertFalse(session.multiGlideTakeoverActive);
+        assertFalse(session.shouldInterceptGestureDispatch());
+        assertEquals("rollover_no_swipe", callbacks.lastSkippedReason);
+
+        // 3. Multi-touch rollover: thumb 0 swipes on Period while thumb 1 taps a letter.
+        callbacks.lastSkippedReason = null;
+        session.onActionDown(0, periodX, periodY, 2000L, settings, editor, callbacks);
+        session.onPointerDown(1, letterLX, letterLY, 2020L);
+        session.activePointers.get(0).addPoint(periodX - 100f, periodY, 2060L, session.geometry);
+        session.onPointerUp(1, letterLX, letterLY, 2070L, true, callbacks);
+        session.onActionUp(2090L, settings, editor, neverCalled, callbacks);
+
+        assertFalse(session.multiGlideTakeoverActive);
+        assertFalse(session.shouldInterceptGestureDispatch());
+        assertEquals("rollover_no_swipe", callbacks.lastSkippedReason);
+    }
+
     private static final class FakeEditor implements EditorAdapter {
         private final StringBuilder buf = new StringBuilder();
         private int composingStart = -1;
