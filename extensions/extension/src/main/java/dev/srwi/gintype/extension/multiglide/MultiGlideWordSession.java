@@ -190,6 +190,7 @@ final class MultiGlideWordSession {
         default void onBufferTimerUpdated(long durationMs) {}
         default void onWordReadyTimerElapsed() {}
         default void onNativeTopBarBlankChanged(boolean blank) {}
+        default void onWholeWordBackspaceDeleted() {}
         void onWordDecoded(
                 String word,
                 List<String> alternatives,
@@ -2120,6 +2121,7 @@ final class MultiGlideWordSession {
             if (callbacks != null) {
                 callbacks.onTrailAccentChanged(false);
                 callbacks.onNativeTopBarBlankChanged(false);
+                callbacks.onWholeWordBackspaceDeleted();
             }
             if (editor != null) {
                 lastObservedTextBeforeCursor = editor.readTextBeforeCursorSnapshot();
@@ -2136,6 +2138,9 @@ final class MultiGlideWordSession {
             }
             suppressedBasicUpEventTimeMs = eventTimeMs;
             lastCommittedWordUndo = null;
+            if (callbacks != null) {
+                callbacks.onWholeWordBackspaceDeleted();
+            }
             autospaceInserted = false;
             autospaceSnapshot = null;
             pendingLeadingSpaceBeforeNextWord = false;

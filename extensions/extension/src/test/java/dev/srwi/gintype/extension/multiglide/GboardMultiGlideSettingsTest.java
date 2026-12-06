@@ -74,6 +74,14 @@ public class GboardMultiGlideSettingsTest {
         assertTrue(GboardMultiGlideSettings.writeTapToMultiGlideDelayMs(prefs, 5000));
         assertEquals(GboardMultiGlideSettings.MAX_TAP_TO_MULTIGLIDE_DELAY_MS,
                 GboardMultiGlideSettings.readTapToMultiGlideDelayMs(prefs));
+
+        assertEquals(GboardMultiGlideSettings.DEFAULT_CORRECTION_LOGGING,
+                GboardMultiGlideSettings.readCorrectionLoggingEnabled(prefs));
+        assertTrue(prefs.contains(GboardMultiGlideSettings.PREF_KEY_CORRECTION_LOGGING));
+        assertTrue(GboardMultiGlideSettings.writeCorrectionLoggingEnabled(prefs, true));
+        assertTrue(GboardMultiGlideSettings.readCorrectionLoggingEnabled(prefs));
+        assertTrue(GboardMultiGlideSettings.resetToDefaults(prefs));
+        assertFalse(GboardMultiGlideSettings.readCorrectionLoggingEnabled(prefs));
     }
 
     @Test
