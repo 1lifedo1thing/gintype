@@ -1706,10 +1706,13 @@ public final class GboardMultiGlideRuntime {
         boolean smartTapSwipeSplitEnabled = (context == null)
                 ? GboardMultiGlideSettings.DEFAULT_SMART_TAP_SWIPE_SPLIT_ENABLED
                 : GboardMultiGlideSettings.readSmartTapSwipeSplitEnabled(context);
+        boolean smartContinuationSplitEnabled = (context == null)
+                ? GboardMultiGlideSettings.DEFAULT_SMART_CONTINUATION_SPLIT_ENABLED
+                : GboardMultiGlideSettings.readSmartContinuationSplitEnabled(context);
         return new MultiGlideWordSession.SettingsSnapshot(
                 enabled, autoSpaceEnabled, autoSpaceDelayMs, combineDelayMs,
                 doubleSpacePeriodEnabled, autoSpaceBeforeWord, tapToMultiGlideDelayMs,
-                backspaceMode, smartTapSwipeSplitEnabled);
+                backspaceMode, smartTapSwipeSplitEnabled, smartContinuationSplitEnabled);
     }
 
     private static boolean readDoubleSpacePeriodEnabled(Context context) {

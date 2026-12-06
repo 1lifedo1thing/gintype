@@ -49,6 +49,7 @@ final class MultiGlideWordSession {
         final int tapToMultiGlideDelayMs;
         final String backspaceMode;
         final boolean smartTapSwipeSplitEnabled;
+        final boolean smartContinuationSplitEnabled;
 
         SettingsSnapshot(
                 boolean enabled,
@@ -128,6 +129,24 @@ final class MultiGlideWordSession {
                 String backspaceMode,
                 boolean smartTapSwipeSplitEnabled
         ) {
+            this(enabled, autoSpaceEnabled, autoSpaceDelayMs, singleTouchCombineDelayMs,
+                    doubleSpacePeriodEnabled, autoSpaceBeforeWord, tapToMultiGlideDelayMs,
+                    backspaceMode, smartTapSwipeSplitEnabled,
+                    GboardMultiGlideSettings.DEFAULT_SMART_CONTINUATION_SPLIT_ENABLED);
+        }
+
+        SettingsSnapshot(
+                boolean enabled,
+                boolean autoSpaceEnabled,
+                int autoSpaceDelayMs,
+                int singleTouchCombineDelayMs,
+                boolean doubleSpacePeriodEnabled,
+                boolean autoSpaceBeforeWord,
+                int tapToMultiGlideDelayMs,
+                String backspaceMode,
+                boolean smartTapSwipeSplitEnabled,
+                boolean smartContinuationSplitEnabled
+        ) {
             this.enabled = enabled;
             this.autoSpaceEnabled = autoSpaceEnabled;
             this.autoSpaceDelayMs = autoSpaceDelayMs;
@@ -137,6 +156,7 @@ final class MultiGlideWordSession {
             this.tapToMultiGlideDelayMs = tapToMultiGlideDelayMs;
             this.backspaceMode = GboardMultiGlideSettings.sanitizeBackspaceMode(backspaceMode);
             this.smartTapSwipeSplitEnabled = smartTapSwipeSplitEnabled;
+            this.smartContinuationSplitEnabled = smartContinuationSplitEnabled;
         }
     }
 
@@ -761,6 +781,7 @@ final class MultiGlideWordSession {
     String expectedSnapshotAfterPreview = null;
     String lastCommittedWord = null;
     CapsMode currentWordCapsMode = CapsMode.AUTO;
+    CapsMode latestStrokeCapsMode = CapsMode.AUTO;
     long lastTouchUpTimeMs = 0L;
     long lastActionDownTimeMs = 0L;
     boolean lastDownOnLetterArea = false;
@@ -779,6 +800,7 @@ final class MultiGlideWordSession {
     }
 
     String currentComposingWord = null;
+    float currentComposingTopScore = 0f;
     List<String> currentAlternativeWords = null;
     String promotedTapPrefix = null;
     boolean autospaceInserted = false;
@@ -839,6 +861,7 @@ final class MultiGlideWordSession {
         stockSwipeAutospacePending = false;
         wordTokens.clear();
         currentComposingWord = null;
+        currentComposingTopScore = 0f;
         currentAlternativeWords = null;
         promotedTapPrefix = null;
         expectedSnapshotAfterPreview = null;
@@ -1058,6 +1081,7 @@ final class MultiGlideWordSession {
             CapsMode capsMode
     ) {
         lastActionDownTimeMs = eventTimeMs;
+        latestStrokeCapsMode = (capsMode != null) ? capsMode : CapsMode.AUTO;
         boolean downOnLetter = geometry.isOnLetterArea(x, y);
         lastDownOnLetterArea = downOnLetter;
 
@@ -1563,6 +1587,73 @@ final class MultiGlideWordSession {
             } else {
                 passiveTapBuffer.clear();
                 singleTouchCombineBuffer.clear();
+                if (settings.autoSpaceEnabled
+                        && settings.smartContinuationSplitEnabled
+                        && currentComposingWord != null
+                        && !currentComposingWord.isEmpty()
+                        && !wordTokens.isEmpty()
+                        && !completedTokens.isEmpty()
+                        && containsSwipeToken(completedTokens)
+                        && decoder != null) {
+                    List<MultiGlideInputToken> combinedTokens =
+                            new ArrayList<>(wordTokens.size() + completedTokens.size());
+                    combinedTokens.addAll(wordTokens);
+                    combinedTokens.addAll(completedTokens);
+                    String liveSnap = (editor != null) ? editor.readTextBeforeCursorSnapshot() : null;
+                    String prevWordBeforeActive = extractPreviousWord(
+                            textSnapshotAtActionDown, liveSnap, lastCommittedWord);
+                    List<WordCandidate> combinedCandidates =
+                            decoder.decode(combinedTokens, prevWordBeforeActive);
+                    List<WordCandidate> splitCandidates =
+                            decoder.decode(completedTokens, currentComposingWord);
+                    if (SmartContinuationSplitJudge.shouldSplit(
+                            currentComposingWord,
+                            currentComposingTopScore,
+                            combinedCandidates,
+                            splitCandidates)) {
+                        List<MultiGlideInputToken> nextWordTokens = new ArrayList<>(completedTokens);
+                        autospaceTimerPending = true;
+                        finalizeAutospace(true, true, editor, callbacks);
+                        pendingLeadingSpaceBeforeNextWord = false;
+                        multiGlideTakeoverActive = true;
+                        multiGlideWordActive = true;
+                        lastTouchUpTimeMs = eventTimeMs;
+                        if (callbacks != null) {
+                            callbacks.onTrailAccentChanged(true);
+                            callbacks.onNativeTopBarBlankChanged(true);
+                        }
+                        String postCommitSnap = (editor != null)
+                                ? editor.readTextBeforeCursorSnapshot()
+                                : null;
+                        textSnapshotAtActionDown = postCommitSnap != null
+                                ? postCommitSnap
+                                : snapshotBeforePromotion;
+                        lastObservedTextBeforeCursor = textSnapshotAtActionDown;
+                        leadingSpaceEvaluated = false;
+                        currentWordCapsMode = (latestStrokeCapsMode != null)
+                                ? latestStrokeCapsMode
+                                : CapsMode.AUTO;
+                        wordTokens.addAll(nextWordTokens);
+                        completedTokens.clear();
+                        decodeAndPreview(
+                                settings,
+                                editor,
+                                decoder,
+                                callbacks,
+                                splitCandidates,
+                                textSnapshotAtActionDown,
+                                true);
+                        if (callbacks != null) {
+                            callbacks.onCancelAutospaceTimer();
+                        }
+                        autospaceTimerPending = true;
+                        if (callbacks != null) {
+                            callbacks.onScheduleAutospaceTimer(settings.autoSpaceDelayMs);
+                        }
+                        return;
+                    }
+                    preDecodedCandidates = combinedCandidates;
+                }
             }
 
             wordTokens.addAll(completedTokens);
@@ -1790,6 +1881,7 @@ final class MultiGlideWordSession {
         }
 
         currentComposingWord = bestWord;
+        currentComposingTopScore = candidates.get(0).totalScore;
         currentAlternativeWords = alternativeWords;
 
         int rollbackDeleted = 0;

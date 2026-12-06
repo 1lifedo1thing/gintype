@@ -23,6 +23,7 @@ final class GboardSettingsSearchIndexData {
             {0, R.string.gboard_patches_multiglide_tap_to_multiglide_enabled_title, R.string.gboard_patches_multiglide_tap_to_multiglide_enabled_summary, 0},
             {0, R.string.gboard_patches_multiglide_tap_to_multiglide_delay_title, R.string.gboard_patches_multiglide_tap_to_multiglide_delay_summary, 0},
             {0, R.string.gboard_patches_multiglide_smart_tap_swipe_split_enabled_title, R.string.gboard_patches_multiglide_smart_tap_swipe_split_enabled_summary, 0},
+            {0, R.string.gboard_patches_multiglide_smart_continuation_split_enabled_title, R.string.gboard_patches_multiglide_smart_continuation_split_enabled_summary, 0},
             {0, R.string.gboard_patches_multiglide_backspace_mode_title, R.string.gboard_patches_multiglide_backspace_mode_summary, 0},
             {0, R.string.gboard_patches_multiglide_auto_space_title, R.string.gboard_patches_multiglide_auto_space_summary, 0},
             {0, R.string.gboard_patches_multiglide_space_placement_title, R.string.gboard_patches_multiglide_space_placement_summary, 0},
